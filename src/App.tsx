@@ -7,8 +7,16 @@ import {
   Grid2x2,
   ArrowLeftRight,
   QrCode,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
+import {
+  isTauriApp,
+  portableGetItem,
+  portableSetItem,
+  setWindowAlwaysOnTop,
+} from './utils/portable';
 import { SorobanTab } from './components/SorobanTab';
 import { Win11CalculatorTab } from './components/Win11CalculatorTab';
 import { BitInspectorTab } from './components/BitInspectorTab';
@@ -20,24 +28,24 @@ type AppTab = 'soroban' | 'calculator' | 'bits' | 'converter' | 'qr';
 const AppContent: React.FC = () => {
   const { lang, setLang } = useI18n();
   const [activeTab, setActiveTab] = useState<AppTab>('soroban');
+  const [pinned, setPinned] = useState<boolean>(false);
+  const desktopMode = isTauriApp();
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    try {
-      const saved = localStorage.getItem('gbcalc-theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // ignore storage issues
-    }
+    const saved = portableGetItem('gbcalc-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
     return 'dark';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    try {
-      localStorage.setItem('gbcalc-theme', theme);
-    } catch {
-      // ignore
-    }
+    portableSetItem('gbcalc-theme', theme);
   }, [theme]);
+
+  const handleTogglePin = async () => {
+    const next = !pinned;
+    const applied = await setWindowAlwaysOnTop(next);
+    setPinned(applied);
+  };
 
   const navItems: { id: AppTab; label: string; icon: React.ReactNode }[] = [
     {
@@ -139,6 +147,26 @@ const AppContent: React.FC = () => {
                 EN
               </button>
             </div>
+
+            {desktopMode && (
+              <button
+                type="button"
+                className={`icon-btn${pinned ? ' active' : ''}`}
+                onClick={handleTogglePin}
+                title={
+                  lang === 'vi'
+                    ? pinned
+                      ? 'Bỏ ghim cửa sổ trên cùng'
+                      : 'Ghim cửa sổ luôn nổi trên cùng (Always on Top)'
+                    : pinned
+                      ? 'Unpin window from top'
+                      : 'Pin window Always on Top'
+                }
+                aria-label={lang === 'vi' ? 'Ghim cửa sổ trên cùng' : 'Toggle Always on Top'}
+              >
+                {pinned ? <PinOff size={16} /> : <Pin size={16} />}
+              </button>
+            )}
 
             <button
               type="button"

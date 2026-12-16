@@ -1,4 +1,5 @@
 // Static Units, Dynamic Units, and Live Internet Currency Converter Engine (VI / EN)
+import { portableGetItem, portableSetItem } from './portable';
 
 export type ConverterSection = 'static' | 'dynamic' | 'currency' | 'dewpoint';
 
@@ -484,7 +485,7 @@ const RATES_CACHE_KEY = 'gbcalc-fx-rates-v1';
 
 export function loadCachedRates(): CachedExchangeRates {
   try {
-    const raw = localStorage.getItem(RATES_CACHE_KEY);
+    const raw = portableGetItem(RATES_CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as CachedExchangeRates;
       if (parsed && parsed.rates && typeof parsed.rates.VND === 'number') {
@@ -504,7 +505,7 @@ export function loadCachedRates(): CachedExchangeRates {
 
 export function saveCachedRates(data: CachedExchangeRates): void {
   try {
-    localStorage.setItem(RATES_CACHE_KEY, JSON.stringify(data));
+    portableSetItem(RATES_CACHE_KEY, JSON.stringify(data));
   } catch {
     // ignore
   }

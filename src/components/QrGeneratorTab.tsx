@@ -23,6 +23,7 @@ import {
   type WifiSecurity,
 } from '../utils/qrGenerator';
 import { useI18n } from '../i18n/I18nContext';
+import { saveBlobPortable } from '../utils/portable';
 import './QrGeneratorTab.css';
 
 const FG_PRESETS = ['#111111', '#0f172a', '#1d4ed8', '#b45309', '#15803d', '#be123c'];
@@ -86,30 +87,21 @@ export const QrGeneratorTab: React.FC = () => {
       : `${layoutMetrics.pixelWidth}×${layoutMetrics.pixelHeight}px`
     : '0px';
 
-  const triggerDownload = (blob: Blob, filename: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
-  const handleDownloadSvg = () => {
+  const handleDownloadSvg = async () => {
     if (!svgString) return;
     const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    triggerDownload(blob, `qr-${contentType}.svg`);
+    await saveBlobPortable(blob, `qr-${contentType}.svg`, 'SVG Image', 'svg');
   };
 
   const handleDownloadPng = async () => {
     if (!matrix || !layoutMetrics) return;
     try {
       const blob = await renderQrToPngBlob(matrix, renderOptions);
-      triggerDownload(
+      await saveBlobPortable(
         blob,
-        `qr-${contentType}-${layoutMetrics.pixelWidth}x${layoutMetrics.pixelHeight}.png`
+        `qr-${contentType}-${layoutMetrics.pixelWidth}x${layoutMetrics.pixelHeight}.png`,
+        'PNG Image',
+        'png'
       );
     } catch {
       // ignore

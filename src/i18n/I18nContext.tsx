@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { portableGetItem, portableSetItem } from '../utils/portable';
 
 export type Locale = 'vi' | 'en';
 
@@ -18,22 +19,14 @@ const STORAGE_KEY = 'gbcalc-lang';
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<Locale>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'en' || saved === 'vi') return saved;
-    } catch {
-      // ignore storage errors
-    }
+    const saved = portableGetItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'vi') return saved;
     return 'vi'; // Vietnamese default
   });
 
   const setLang = (next: Locale) => {
     setLangState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore
-    }
+    portableSetItem(STORAGE_KEY, next);
   };
 
   const toggleLang = () => setLang(lang === 'vi' ? 'en' : 'vi');

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Dices,
@@ -34,8 +34,19 @@ import {
 } from '../utils/sorobanMath';
 import { playResetSweep } from '../utils/sound';
 import { useI18n } from '../i18n/I18nContext';
+import { portableReadJson, portableWriteJson } from '../utils/portable';
 import { SorobanBoard } from './SorobanBoard';
 import './PracticeTab.css';
+
+const PRACTICE_STATS_KEY = 'gbcalc-practice-stats-v1';
+
+interface PersistedPracticeStats {
+  solved: number;
+  correctCount: number;
+  streak: number;
+  bestStreak: number;
+  logs: AttemptLog[];
+}
 
 interface AttemptLog {
   expr: string;
@@ -66,12 +77,33 @@ export const PracticeTab: React.FC = () => {
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [showSteps, setShowSteps] = useState<boolean>(false);
 
-  // Stats
-  const [solved, setSolved] = useState<number>(0);
-  const [correctCount, setCorrectCount] = useState<number>(0);
-  const [streak, setStreak] = useState<number>(0);
-  const [bestStreak, setBestStreak] = useState<number>(0);
-  const [logs, setLogs] = useState<AttemptLog[]>([]);
+  // Stats (persisted in portable storage)
+  const initialStats = useMemo(
+    () =>
+      portableReadJson<PersistedPracticeStats>(PRACTICE_STATS_KEY, {
+        solved: 0,
+        correctCount: 0,
+        streak: 0,
+        bestStreak: 0,
+        logs: [],
+      }),
+    []
+  );
+  const [solved, setSolved] = useState<number>(initialStats.solved);
+  const [correctCount, setCorrectCount] = useState<number>(initialStats.correctCount);
+  const [streak, setStreak] = useState<number>(initialStats.streak);
+  const [bestStreak, setBestStreak] = useState<number>(initialStats.bestStreak);
+  const [logs, setLogs] = useState<AttemptLog[]>(initialStats.logs);
+
+  useEffect(() => {
+    portableWriteJson(PRACTICE_STATS_KEY, {
+      solved,
+      correctCount,
+      streak,
+      bestStreak,
+      logs: logs.slice(0, 30),
+    });
+  }, [solved, correctCount, streak, bestStreak, logs]);
 
   // Integrated Soroban for solving practice exercises
   const [showSoroban, setShowSoroban] = useState<boolean>(true);

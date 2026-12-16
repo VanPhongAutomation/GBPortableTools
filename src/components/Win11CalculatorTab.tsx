@@ -28,7 +28,11 @@ import {
   type SciToken,
 } from '../utils/win11Calc';
 import { useI18n } from '../i18n/I18nContext';
+import { portableReadJson, portableWriteJson } from '../utils/portable';
 import './Win11Calculator.css';
+
+const CALC_HISTORY_KEY = 'gbcalc-calc-history-v1';
+const CALC_MEMORY_KEY = 'gbcalc-calc-memory-v1';
 
 const ERRORS = new Set([
   'Cannot divide by zero',
@@ -66,11 +70,23 @@ export const Win11CalculatorTab: React.FC = () => {
   // Quick keyboard expression bar state
   const [quickExpr, setQuickExpr] = useState<string>('');
 
-  // History & Memory
-  const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [memory, setMemory] = useState<MemoryItem[]>([]);
+  // History & Memory (persisted in portable storage)
+  const [history, setHistory] = useState<HistoryItem[]>(() =>
+    portableReadJson<HistoryItem[]>(CALC_HISTORY_KEY, [])
+  );
+  const [memory, setMemory] = useState<MemoryItem[]>(() =>
+    portableReadJson<MemoryItem[]>(CALC_MEMORY_KEY, [])
+  );
   const [sideTab, setSideTab] = useState<'history' | 'memory'>('history');
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    portableWriteJson(CALC_HISTORY_KEY, history.slice(0, 80));
+  }, [history]);
+
+  useEffect(() => {
+    portableWriteJson(CALC_MEMORY_KEY, memory.slice(0, 40));
+  }, [memory]);
 
   const quickEval = useMemo(() => {
     if (!quickExpr.trim()) return null;
