@@ -12,6 +12,7 @@ const PORTABLE_KEYS = [
   'gbcalc-calc-history-v1',
   'gbcalc-calc-memory-v1',
   'gbcalc-practice-stats-v1',
+  'gbcalc-scale-state-v1',
 ] as const;
 
 export function isTauriApp(): boolean {

@@ -1,7 +1,7 @@
 // Static Units, Dynamic Units, and Live Internet Currency Converter Engine (VI / EN)
 import { portableGetItem, portableSetItem } from './portable';
 
-export type ConverterSection = 'static' | 'dynamic' | 'currency' | 'dewpoint';
+export type ConverterSection = 'static' | 'dynamic' | 'currency' | 'dewpoint' | 'scale';
 
 export interface UnitDef {
   id: string;

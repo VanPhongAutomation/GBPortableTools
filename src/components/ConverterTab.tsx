@@ -5,6 +5,7 @@ import {
   Gauge,
   Banknote,
   Droplets,
+  SlidersHorizontal,
   RefreshCw,
   Copy,
   Check,
@@ -12,6 +13,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { DewpointPanel } from './DewpointPanel';
+import { ScalePanel } from './ScalePanel';
 import {
   CURRENCIES,
   DYNAMIC_CATEGORIES,
@@ -328,6 +330,18 @@ export const ConverterTab: React.FC = () => {
             <Droplets size={16} />
             <span>{vi ? 'Điểm sương (Dewpoint)' : 'Dewpoint Calculator'}</span>
           </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={section === 'scale'}
+            className={`section-tab-btn${section === 'scale' ? ' active' : ''}`}
+            onClick={() => handleSectionChange('scale')}
+            data-testid="converter-scale-tab"
+          >
+            <SlidersHorizontal size={16} />
+            <span>{vi ? 'Scale (Raw ⇄ Real)' : 'Scale (Raw ⇄ Real)'}</span>
+          </button>
         </div>
 
         <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
@@ -343,14 +357,20 @@ export const ConverterTab: React.FC = () => {
                 ? vi
                   ? 'Điểm sương · Áp suất hơi · Độ ẩm tuyệt đối · ppmv / ppmw · Bảng tra màu'
                   : 'Dewpoint · Vapour Pressure · Absolute Humidity · ppmv / ppmw · Comfort Chart'
-                : vi
-                  ? 'Quy đổi 16 ngoại tệ phổ biến · Cập nhật tỉ giá trực tiếp từ Internet'
-                  : '16 popular currencies · On-demand live Internet exchange rates'}
+                : section === 'scale'
+                  ? vi
+                    ? 'Min/Max Raw ⇄ Min/Max Real · Analog PLC · 4–20 mA · 0–10 V · Bảng kiểm chuẩn'
+                    : 'Min/Max Raw ⇄ Min/Max Real · PLC Analog · 4–20 mA · 0–10 V · Calibration Table'
+                  : vi
+                    ? 'Quy đổi 16 ngoại tệ phổ biến · Cập nhật tỉ giá trực tiếp từ Internet'
+                    : '16 popular currencies · On-demand live Internet exchange rates'}
         </span>
       </div>
 
       {section === 'dewpoint' ? (
         <DewpointPanel />
+      ) : section === 'scale' ? (
+        <ScalePanel />
       ) : section !== 'currency' ? (
         <>
           {/* Category Selector Strip */}

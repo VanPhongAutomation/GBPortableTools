@@ -20,7 +20,7 @@ Phiên bản **Portable & Offline-first** đa nền tảng xây dựng từ mã 
 2. **Luyện tập & Hướng dẫn Soroban** — 4 phép tính (`+ − × ÷`), 6 cấp độ, giải thích từng bước kèm bàn tính tương tác và thống kê streak (có lưu tiến độ).
 3. **Win11 Calculator** — chế độ Standard & Scientific, thanh nhập biểu thức nhanh, Lịch sử & Bộ nhớ (có lưu bền vững).
 4. **Bit Inspector (8 / 16 / 32 / 64-bit)** — lưới bit tương tác, đồng bộ HEX/DEC/BCD/OCT/BIN/IEEE-754 Float/ASCII, Swap Byte/Word/DWord & sơ đồ Endian.
-5. **Converter & Dewpoint** — đo lường tĩnh/động, chuyển đổi 16 tiền tệ (offline + cập nhật tỉ giá Internet tùy chọn), tính điểm sương & biểu đồ tương tác Magnus-Tetens.
+5. **Converter, Dewpoint & Scale (Raw ⇄ Real)** — đo lường tĩnh/động, chuyển đổi 16 tiền tệ (offline + cập nhật tỉ giá Internet tùy chọn), tính điểm sương Magnus-Tetens, và **Scale tuyến tính Analog/PLC** (`Min/Max Raw` ⇄ `Min/Max Real` Engineering Unit, preset 0–27648 / 4–20 mA / 0–10 V, Clamp, công thức ST và bảng kiểm chuẩn).
 6. **QR Code Generator (100% cục bộ)** — 8 loại nội dung, tùy chỉnh ECC/màu sắc/bo chấm/tiêu đề, xuất SVG/PNG/Copy.
 
 ---
