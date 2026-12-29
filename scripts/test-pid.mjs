@@ -151,6 +151,46 @@ for (const preset of PROCESS_PRESETS) {
   );
 }
 
+// 4b. Sub-zero Temperature Cooling Loop (Direct acting: 25°C -> -20°C & -40°C)
+{
+  const tempPreset = PROCESS_PRESETS.find((p) => p.id === 'temperature');
+  assert.ok(tempPreset && tempPreset.pvMin <= -100, 'Temperature preset supports negative PV range');
+  const tuned = tuneFromFopdt({
+    gainK: tempPreset.gainK,
+    deadTimeL: tempPreset.deadTimeL,
+    timeConstT: tempPreset.timeConstT,
+    controllerType: 'PID',
+    rule: 'imc',
+    lambdaFactor: 1.0,
+  });
+
+  for (const targetSp of [-20, -40]) {
+    const coolSim = simulateClosedLoopStep({
+      gainK: tempPreset.gainK,
+      deadTimeL: tempPreset.deadTimeL,
+      timeConstT: tempPreset.timeConstT,
+      kp: tuned.kp,
+      ti: tuned.ti,
+      td: tuned.td,
+      sampleTimeS: tempPreset.sampleTimeS,
+      durationS: tempPreset.simDurationS,
+      ambientPv: 25,
+      setpoint: targetSp,
+      disturbanceOpPct: 0,
+      noiseAmpPct: 0,
+      direction: 'direct',
+    });
+    assert.ok(
+      Math.abs(coolSim.steadyStateError) <= 1.5,
+      `Sub-zero cooling to ${targetSp}°C failed to converge: Ess=${coolSim.steadyStateError}`
+    );
+    assert.ok(
+      coolSim.peakPv <= targetSp + 2,
+      `Sub-zero cooling to ${targetSp}°C did not reach negative target: minPv=${coolSim.peakPv}`
+    );
+  }
+}
+
 // 5. PLC ST code generation sanity
 {
   const st = generatePlcPidStCode({ kp: 1.5, ti: 12, td: 2, ts: 0.1, direction: 'reverse' });

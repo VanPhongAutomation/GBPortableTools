@@ -327,11 +327,13 @@ export const PidTunerTab: React.FC = () => {
           sim.delayBuf.shift();
         }
         const delayedOp = sim.delayBuf[0] ?? stepRes.op;
-        const targetSteady = p.ambientPv + p.gainK * delayedOp;
+        const plantSign = p.direction === 'reverse' ? 1 : -1;
+        const targetSteady = p.ambientPv + plantSign * p.gainK * delayedOp;
         const alphaPlant = dt / (p.timeT + dt);
+        const span = Math.max(1, p.pvMax - p.pvMin);
         sim.pv = Math.max(
-          p.pvMin,
-          Math.min(p.pvMax * 1.15, sim.pv + alphaPlant * (targetSteady - sim.pv))
+          p.pvMin - span * 0.15,
+          Math.min(p.pvMax + span * 0.15, sim.pv + alphaPlant * (targetSteady - sim.pv))
         );
       } else {
         sim.pv = p.liveManualPv;
@@ -519,8 +521,24 @@ export const PidTunerTab: React.FC = () => {
       .join(' ');
   };
 
+  const applyTempScenario = (sp: number, dir: PidActionDirection, manualPvStart: number) => {
+    setDirection(dir);
+    setStepSp(sp);
+    setLiveSp(sp);
+    setLiveManualPv(manualPvStart);
+    resetLiveTrend(manualFeedback ? manualPvStart : activePreset.ambientPv, 25);
+  };
+
   const chartPoints = simMode === 'live' ? liveSeries : stepSim.points;
-  const pvMinChart = activePreset.pvMin;
+  const pvMinChart = useMemo(() => {
+    let lo = activePreset.pvMin;
+    for (const pt of chartPoints) {
+      if (pt.pv < lo) lo = pt.pv - Math.abs(pt.pv) * 0.05;
+      if (pt.sp < lo) lo = pt.sp - Math.abs(pt.sp) * 0.05;
+    }
+    return lo;
+  }, [activePreset.pvMin, chartPoints]);
+
   const pvMaxChart = useMemo(() => {
     let hi = activePreset.pvMax;
     for (const pt of chartPoints) {
@@ -529,6 +547,13 @@ export const PidTunerTab: React.FC = () => {
     }
     return hi;
   }, [activePreset.pvMax, chartPoints]);
+
+  const pvSpanQuick = Math.max(1, Number(((activePreset.pvMax - activePreset.pvMin) * 0.12).toFixed(1)));
+  const currentActiveSp = simMode === 'live' ? liveSp : stepSp;
+  const showCoolingHint =
+    activePreset.id === 'temperature' &&
+    direction === 'reverse' &&
+    currentActiveSp < activePreset.ambientPv;
 
   const latestLive = liveSeries.length > 0 ? liveSeries[liveSeries.length - 1] : null;
   const kpSliderMax = Math.max(10, Number(((autoTuned.valid ? autoTuned.kp : 2) * 3.5).toFixed(2)));
@@ -1058,6 +1083,58 @@ export const PidTunerTab: React.FC = () => {
               </div>
             </div>
 
+            {/* Temperature Sub-Zero / Cooling & Heating Scenarios */}
+            {activePreset.id === 'temperature' && (
+              <div className="pid-pill-row">
+                <span className="pid-mini-label">{vi ? 'Kịch bản nhiệt độ:' : 'Temp Scenarios:'}</span>
+                <button
+                  type="button"
+                  className={`preset-chip${direction === 'direct' && currentActiveSp === -40 ? ' active' : ''}`}
+                  onClick={() => applyTempScenario(-40, 'direct', -10)}
+                >
+                  {vi ? 'Cấp đông (−40 °C)' : 'Deep Freeze (−40 °C)'}
+                </button>
+                <button
+                  type="button"
+                  className={`preset-chip${direction === 'direct' && currentActiveSp === -20 ? ' active' : ''}`}
+                  onClick={() => applyTempScenario(-20, 'direct', 5)}
+                >
+                  {vi ? 'Kho lạnh (−20 °C)' : 'Cold Room (−20 °C)'}
+                </button>
+                <button
+                  type="button"
+                  className={`preset-chip${direction === 'direct' && currentActiveSp === 7 ? ' active' : ''}`}
+                  onClick={() => applyTempScenario(7, 'direct', 18)}
+                >
+                  {vi ? 'Chiller (+7 °C)' : 'Chiller (+7 °C)'}
+                </button>
+                <button
+                  type="button"
+                  className={`preset-chip${direction === 'reverse' && currentActiveSp === 120 ? ' active' : ''}`}
+                  onClick={() => applyTempScenario(120, 'reverse', 85)}
+                >
+                  {vi ? 'Lò sấy (+120 °C)' : 'Oven (+120 °C)'}
+                </button>
+              </div>
+            )}
+
+            {showCoolingHint && (
+              <div className="pid-cooling-hint">
+                <span>
+                  {vi
+                    ? `SP (${formatPidNum(currentActiveSp, 1)} °C) thấp hơn nhiệt độ môi trường (${activePreset.ambientPv} °C) — nên chọn chiều Thuận (Làm mát) để điều khiển làm lạnh.`
+                    : `SP (${formatPidNum(currentActiveSp, 1)} °C) is below ambient (${activePreset.ambientPv} °C) — switch to Direct (Cooling) action.`}
+                </span>
+                <button
+                  type="button"
+                  className="preset-chip active"
+                  onClick={() => setDirection('direct')}
+                >
+                  {vi ? 'Chuyển sang Làm mát (Direct)' : 'Switch to Direct (Cool)'}
+                </button>
+              </div>
+            )}
+
             {/* Interactive Feedback & Setpoint Controls */}
             {simMode === 'live' ? (
               <div className="pid-live-controls">
@@ -1092,13 +1169,27 @@ export const PidTunerTab: React.FC = () => {
                 </div>
 
                 <div className="pid-live-sliders-grid">
-                  {/* Setpoint Slider */}
+                  {/* Setpoint Slider + Direct Negative/Positive Numeric Input */}
                   <div className="pid-live-slider-card sp">
                     <div className="pid-row-between">
                       <span>{vi ? 'Giá trị đặt (Setpoint — SP)' : 'Setpoint (SP)'}</span>
-                      <strong className="mono">
-                        {formatPidNum(liveSp, 2)} {activePreset.unit}
-                      </strong>
+                      <div className="pid-val-input-group">
+                        <input
+                          type="number"
+                          step={pvStep}
+                          min={activePreset.pvMin}
+                          max={activePreset.pvMax}
+                          className="pid-inline-num mono"
+                          value={liveSp}
+                          onChange={(e) => {
+                            const n = Number(e.target.value);
+                            if (Number.isFinite(n)) setLiveSp(n);
+                          }}
+                          aria-label="Live Setpoint value"
+                          data-testid="pid-live-sp-number"
+                        />
+                        <span className="mono">{activePreset.unit}</span>
+                      </div>
                     </div>
                     <input
                       type="range"
@@ -1106,13 +1197,13 @@ export const PidTunerTab: React.FC = () => {
                       min={activePreset.pvMin}
                       max={activePreset.pvMax}
                       step={pvStep}
-                      value={liveSp}
+                      value={Math.max(activePreset.pvMin, Math.min(activePreset.pvMax, liveSp))}
                       onChange={(e) => setLiveSp(Number(e.target.value))}
                       data-testid="pid-live-sp-slider"
                     />
                   </div>
 
-                  {/* Manual Feedback PV Slider */}
+                  {/* Manual Feedback PV Slider + Direct Numeric Input */}
                   <div className={`pid-live-slider-card pv${manualFeedback ? '' : ' disabled'}`}>
                     <div className="pid-row-between">
                       <span>
@@ -1124,10 +1215,29 @@ export const PidTunerTab: React.FC = () => {
                             ? 'Feedback PV (tự động từ mô hình)'
                             : 'Feedback PV (auto from plant)'}
                       </span>
-                      <strong className="mono">
-                        {formatPidNum(manualFeedback ? liveManualPv : latestLive?.pv ?? liveManualPv, 2)}{' '}
-                        {activePreset.unit}
-                      </strong>
+                      <div className="pid-val-input-group">
+                        {manualFeedback ? (
+                          <input
+                            type="number"
+                            step={pvStep}
+                            min={activePreset.pvMin}
+                            max={activePreset.pvMax}
+                            className="pid-inline-num mono"
+                            value={liveManualPv}
+                            onChange={(e) => {
+                              const n = Number(e.target.value);
+                              if (Number.isFinite(n)) setLiveManualPv(n);
+                            }}
+                            aria-label="Live Manual PV value"
+                            data-testid="pid-live-pv-number"
+                          />
+                        ) : (
+                          <strong className="mono">
+                            {formatPidNum(latestLive?.pv ?? liveManualPv, 2)}
+                          </strong>
+                        )}
+                        <span className="mono">{activePreset.unit}</span>
+                      </div>
                     </div>
                     <input
                       type="range"
@@ -1136,7 +1246,13 @@ export const PidTunerTab: React.FC = () => {
                       max={activePreset.pvMax}
                       step={pvStep}
                       disabled={!manualFeedback}
-                      value={manualFeedback ? liveManualPv : latestLive?.pv ?? liveManualPv}
+                      value={Math.max(
+                        activePreset.pvMin,
+                        Math.min(
+                          activePreset.pvMax,
+                          manualFeedback ? liveManualPv : latestLive?.pv ?? liveManualPv
+                        )
+                      )}
                       onChange={(e) => setLiveManualPv(Number(e.target.value))}
                       data-testid="pid-live-pv-slider"
                     />
@@ -1151,9 +1267,13 @@ export const PidTunerTab: React.FC = () => {
                       <button
                         type="button"
                         className="preset-chip"
-                        onClick={() => setLiveManualPv(Number((liveSp * 0.75).toFixed(1)))}
+                        onClick={() =>
+                          setLiveManualPv(
+                            Math.max(activePreset.pvMin, Number((liveSp - pvSpanQuick).toFixed(1)))
+                          )
+                        }
                       >
-                        PV = SP − 25%
+                        PV = SP − {pvSpanQuick}
                       </button>
                       <button
                         type="button"
@@ -1167,11 +1287,11 @@ export const PidTunerTab: React.FC = () => {
                         className="preset-chip"
                         onClick={() =>
                           setLiveManualPv(
-                            Math.min(activePreset.pvMax, Number((liveSp * 1.2).toFixed(1)))
+                            Math.min(activePreset.pvMax, Number((liveSp + pvSpanQuick).toFixed(1)))
                           )
                         }
                       >
-                        PV = SP + 20%
+                        PV = SP + {pvSpanQuick}
                       </button>
                     </>
                   ) : (
@@ -1201,9 +1321,23 @@ export const PidTunerTab: React.FC = () => {
                 <div className="pid-live-slider-card sp">
                   <div className="pid-row-between">
                     <span>Setpoint (SP)</span>
-                    <strong className="mono">
-                      {formatPidNum(stepSp, 1)} {activePreset.unit}
-                    </strong>
+                    <div className="pid-val-input-group">
+                      <input
+                        type="number"
+                        step={pvStep}
+                        min={activePreset.pvMin}
+                        max={activePreset.pvMax}
+                        className="pid-inline-num mono"
+                        value={stepSp}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (Number.isFinite(n)) setStepSp(n);
+                        }}
+                        aria-label="Step Setpoint value"
+                        data-testid="pid-step-sp-number"
+                      />
+                      <span className="mono">{activePreset.unit}</span>
+                    </div>
                   </div>
                   <input
                     type="range"
@@ -1211,7 +1345,7 @@ export const PidTunerTab: React.FC = () => {
                     min={activePreset.pvMin}
                     max={activePreset.pvMax}
                     step={pvStep}
-                    value={stepSp}
+                    value={Math.max(activePreset.pvMin, Math.min(activePreset.pvMax, stepSp))}
                     onChange={(e) => setStepSp(Number(e.target.value))}
                   />
                 </div>
@@ -1285,6 +1419,23 @@ export const PidTunerTab: React.FC = () => {
                     </g>
                   );
                 })}
+                {/* Zero reference line when chart spans negative to positive */}
+                {pvMinChart < 0 && pvMaxChart > 0 && (() => {
+                  const zeroY =
+                    14 +
+                    (185 - 28) * (1 - (0 - pvMinChart) / Math.max(1e-6, pvMaxChart - pvMinChart));
+                  return (
+                    <line
+                      x1="44"
+                      y1={zeroY}
+                      x2="666"
+                      y2={zeroY}
+                      stroke="var(--text-muted)"
+                      strokeWidth="1.2"
+                      opacity="0.65"
+                    />
+                  );
+                })()}
                 <polyline
                   fill="none"
                   stroke="#f59e0b"
