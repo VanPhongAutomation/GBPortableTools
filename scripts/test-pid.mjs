@@ -7,6 +7,7 @@ import {
   tuneFromFopdt,
   tuneFromUltimate,
 } from '../src/utils/pidTuner.ts';
+import { buildPdfFromJpegPages } from '../src/utils/pidPdfReport.ts';
 
 function assertClose(actual, expected, tol = 1e-2, label = '') {
   assert.ok(
@@ -156,4 +157,39 @@ for (const preset of PROCESS_PRESETS) {
   assert.ok(st.includes('rKp := 1.5;') && st.includes('LIMIT('), 'ST code contains expected lines');
 }
 
-console.log('ALL PID TUNER & SIMULATION TESTS PASSED!');
+// 6. PDF 1.4 multi-page binary structure & exact xref offset verification
+{
+  const dummyJpg1 = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+  const dummyJpg2 = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x11, 0x22, 0x33, 0xff, 0xd9]);
+  const pdf = buildPdfFromJpegPages([
+    { jpegBytes: dummyJpg1, widthPx: 1654, heightPx: 2339 },
+    { jpegBytes: dummyJpg2, widthPx: 1654, heightPx: 2339 },
+  ]);
+  const text = Buffer.from(pdf).toString('latin1');
+  assert.ok(text.startsWith('%PDF-1.4\n'), 'PDF header');
+  assert.ok(text.includes('/Count 2'), '2 pages count');
+  assert.ok(text.includes('/MediaBox [0 0 595.28 841.89]'), 'Exact A4 MediaBox');
+  assert.ok(text.trimEnd().endsWith('%%EOF'), 'Ends with %%EOF');
+
+  // Verify startxref points exactly to 'xref'
+  const startxrefMatch = text.match(/startxref\n(\d+)\n%%EOF/);
+  assert.ok(startxrefMatch, 'Has startxref offset');
+  const xrefPos = Number(startxrefMatch[1]);
+  assert.equal(text.slice(xrefPos, xrefPos + 4), 'xref', 'startxref points exactly to xref table');
+
+  // Verify every object offset in xref points to exact "<id> 0 obj"
+  const xrefBlock = text.slice(xrefPos);
+  const lines = xrefBlock.split('\n');
+  // lines[0]="xref", lines[1]="0 9", lines[2]="0000000000 65535 f ", lines[3..10] = obj 1..8
+  for (let id = 1; id <= 8; id++) {
+    const entry = lines[2 + id];
+    const off = Number(entry.slice(0, 10));
+    assert.equal(
+      text.slice(off, off + `${id} 0 obj`.length),
+      `${id} 0 obj`,
+      `xref offset for object ${id} must match exact byte position`
+    );
+  }
+}
+
+console.log('ALL PID TUNER, SIMULATION & PDF BINARY TESTS PASSED!');
