@@ -7,6 +7,7 @@ import {
   Grid2x2,
   ArrowLeftRight,
   QrCode,
+  Sliders,
   Pin,
   PinOff,
 } from 'lucide-react';
@@ -22,8 +23,9 @@ import { Win11CalculatorTab } from './components/Win11CalculatorTab';
 import { BitInspectorTab } from './components/BitInspectorTab';
 import { ConverterTab } from './components/ConverterTab';
 import { QrGeneratorTab } from './components/QrGeneratorTab';
+import { PidTunerTab } from './components/PidTunerTab';
 
-type AppTab = 'soroban' | 'calculator' | 'bits' | 'converter' | 'qr';
+type AppTab = 'soroban' | 'calculator' | 'bits' | 'converter' | 'qr' | 'pid';
 
 const AppContent: React.FC = () => {
   const { lang, setLang } = useI18n();
@@ -72,6 +74,11 @@ const AppContent: React.FC = () => {
       id: 'qr',
       label: 'QR Code',
       icon: <QrCode size={16} />,
+    },
+    {
+      id: 'pid',
+      label: 'PID Tuner',
+      icon: <Sliders size={16} />,
     },
   ];
 
@@ -195,6 +202,7 @@ const AppContent: React.FC = () => {
         {activeTab === 'bits' && <BitInspectorTab />}
         {activeTab === 'converter' && <ConverterTab />}
         {activeTab === 'qr' && <QrGeneratorTab />}
+        {activeTab === 'pid' && <PidTunerTab />}
       </main>
     </div>
   );

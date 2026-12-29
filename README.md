@@ -22,6 +22,7 @@ Phiên bản **Portable & Offline-first** đa nền tảng xây dựng từ mã 
 4. **Bit Inspector (8 / 16 / 32 / 64-bit)** — lưới bit tương tác, đồng bộ HEX/DEC/BCD/OCT/BIN/IEEE-754 Float/ASCII, Swap Byte/Word/DWord & sơ đồ Endian.
 5. **Converter, Dewpoint, Scale & Tính toán Điện (Electrical)** — đo lường tĩnh/động, chuyển đổi 16 tiền tệ (offline + cập nhật tỉ giá Internet tùy chọn), tính điểm sương Magnus-Tetens, Scale tuyến tính Analog/PLC (`Min/Max Raw ⇄ Min/Max Real`), và bộ công cụ **Kỹ thuật Điện** (Công suất S/P/Q, Dây/Pha Sao–Tam giác, Tiết diện dây & Sụt áp IEC, Chọn CB theo tải Trở/Cảm/Dung, Tụ bù cos φ, Định luật Ohm, Tốc độ/Mô-men động cơ VFD, Ước tính điện năng).
 6. **QR Code Generator (100% cục bộ)** — 8 loại nội dung, tùy chỉnh ECC/màu sắc/bo chấm/tiêu đề, xuất SVG/PNG/Copy.
+7. **PID Tuner cho PLC (Tab chính mới)** — 5 bộ điều khiển mẫu (Nhiệt độ, Áp suất, Lưu lượng, Mức bồn, Tốc độ VFD), dò thông số theo FOPDT (`IMC/Lambda`, `Ziegler–Nichols`, `Cohen–Coon`, `Tyreus–Luyben`) & vòng kín (`Ku, Tu`), quy đổi chuẩn `ISA / Parallel / PB%`, sinh code PLC Structured Text (`ST`), đồ thị đáp ứng bước và chế độ **Sóng trực tiếp có thanh trượt giả lập Feedback (PV)** xem sóng ngõ ra `OP` & thành phần `P/I/D` thời gian thực.
 
 ---
 
